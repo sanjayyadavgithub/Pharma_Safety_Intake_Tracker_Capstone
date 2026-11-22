@@ -1,0 +1,26 @@
+# Virtual Environments
+.venv/
+.venv
+venv/
+ENV/
+env/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest / Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases & run artifacts (optional/local)
+*.db-journal
+
+# Environment & IDE
+.env
+.idea/
+.vscode/
+*.swp
+
