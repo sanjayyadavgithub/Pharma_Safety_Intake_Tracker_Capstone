@@ -1,0 +1,6 @@
+[browser]
+# Strictly local: no usage statistics or telemetry may leave the machine.
+gatherUsageStats = false
+
+[server]
+headless = false
