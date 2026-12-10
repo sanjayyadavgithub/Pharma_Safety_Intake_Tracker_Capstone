@@ -10,9 +10,9 @@ Persistent contract for AI coding agents working in this repo. Source of truth: 
 
 ## 2. Stack
 - Python 3.10+, Streamlit UI, Pydantic v2, SQLite (stdlib `sqlite3`) in `data/tracker.db`.
-- Strictly local: no cloud, no external APIs, no remote DB, no telemetry. Models run offline.
+- Strictly local by default: no remote DB, no telemetry. Embedding and reranking models run offline.
 - RAG: BM25, bi-encoder (sentence-transformers, local), RRF, cross-encoder. Deterministic fallbacks exist for tests.
-- No LLM calls. RAG answers are extractive, with citations.
+- Optional Groq LLM for intent routing and answer generation (user supplies API key in sidebar). Without a key the app falls back to deterministic routing and extractive cited answers.
 
 ## 3. Data privacy
 - No real names, patient identifiers, contact details or medical history, anywhere (code, fixtures, docs, logs).
@@ -35,7 +35,7 @@ Persistent contract for AI coding agents working in this repo. Source of truth: 
 - Lifecycle: `New -> In Review -> Closed` only. No skips, no backward moves, nothing leaves Closed.
 - HITL gate: In Review -> Closed creates a pending closure request. The status stays frozen until a reviewer (not the requester) records approval in the audit trail.
 - Circuit breaker: same tool + same invalid-argument signature, more than 2 consecutive times (3rd failure) halts execution. A success or a different signature resets it.
-- Router is deterministic, rule-based, and runs before any tool: Direct (greetings) / Hybrid RAG (historical SOP lookups) / Intake Form (new submissions) / Status Manager (triage updates).
+- Router: when Groq is configured, intent is classified by an LLM via function calling (structured `classify_intent` schema with a `route` enum). Without Groq it falls back to the deterministic regex router. Either way guardrails always run first. Routes: Direct (greetings) / Hybrid RAG (SOP lookups) / Intake Form (new submissions) / Status Manager (triage updates).
 - Control plane (PDF §6), all five steps are mandatory:
   1. Type-safe tools (`submit_intake_report`, `update_status`): Pydantic + strict regex; typos get auto-repair or a structured validation error, never a partial write.
   2. Dual memory: short-term ReAct (Thought-Action-Observation) trace is volatile; long-term state (reports, transitions, audit) lives in SQLite.
@@ -51,7 +51,7 @@ Persistent contract for AI coding agents working in this repo. Source of truth: 
   - If nothing passes: "No sufficiently relevant sources found". Never invent.
 - RAG stages in order: (1) BM25 lexical (lot IDs and terms like `Anaphylaxis` as exact tokens, length normalization via b) -> (2) bi-encoder dense, cosine, synonyms (`difficulty breathing` ~ `dyspnea`) -> (3) RRF over both top-50 lists, no score normalization -> (4) cross-encoder rerank with threshold and top 3–5.
 - RAG corpus: SOPs plus saved report descriptions (historical lookups). Fictional only.
-- Documented deviation from the PDF: Stage 4 hands chunks to an "LLM generation prompt" in the PDF; this project has no LLM, so it returns extractive, cited answers. The prompt builder (`rag/prompt.py`, never called at runtime) stays isolated so an LLM could be added later (needs approval).
+- Stage 4 LLM generation (PDF §5): when Groq is enabled, the top 3–5 reranked chunks are passed to `llm/groq_client.py` which calls the Groq API with a structured system prompt, few-shot examples, and an abstention instruction for weak evidence (max score < `WEAK_EVIDENCE_THRESHOLD = 0.55`). Without Groq the pipeline returns extractive cited answers (safe fallback). The prompt template lives in `rag/prompt.py`.
 
 ## 5. Architecture
 Layering: `app.py (UI) -> tools -> workflow/repository -> db`. The UI never writes SQL. See the layout in `docs/PLAN.md`.

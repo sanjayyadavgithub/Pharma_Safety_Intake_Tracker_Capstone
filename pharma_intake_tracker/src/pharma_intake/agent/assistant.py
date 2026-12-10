@@ -39,6 +39,7 @@ class AssistantReply:
     refused: bool = False
     tool_result: Optional[ToolResult] = None
     rag: Optional[RAGResult] = None
+    llm_routed: bool = False
 
 
 @dataclass
@@ -47,6 +48,8 @@ class Assistant:
     tools: ToolBox
     memory: ShortTermMemory = field(default_factory=ShortTermMemory)
     rag_factory: Optional[Callable[[sqlite3.Connection], HybridRAG]] = None
+    groq_token: Optional[str] = None
+    groq_model: Optional[str] = None
 
     def handle(self, text: str) -> AssistantReply:
         refusal = guardrails.check(text)
@@ -54,18 +57,30 @@ class Assistant:
             self.memory.add(f"guardrail:{refusal.category}", "refuse", "fixed refusal returned")
             return AssistantReply(None, refusal.message, refused=True)
 
-        decision = router.route(text)
+        llm_routed = False
+        if self.groq_token and self.groq_model:
+            try:
+                from ..llm.llm_router import llm_route
+                decision = llm_route(text, self.groq_token, self.groq_model)
+                llm_routed = True
+            except Exception:
+                decision = router.route(text)
+        else:
+            decision = router.route(text)
         thought = f"route={decision.route.value} ({decision.reason})"
 
         if decision.route is Route.DIRECT:
-            reply = AssistantReply(decision.route, HELP_TEXT)
+            reply = AssistantReply(decision.route, HELP_TEXT, llm_routed=llm_routed)
             self.memory.add(thought, "direct_response", "help text")
         elif decision.route is Route.INTAKE_FORM:
             reply = self._intake(text, thought)
+            reply.llm_routed = llm_routed
         elif decision.route is Route.STATUS_MANAGER:
             reply = self._status(text, thought)
+            reply.llm_routed = llm_routed
         else:
             reply = self._rag(text, thought)
+            reply.llm_routed = llm_routed
         return reply
 
     # -- routes -----------------------------------------------------------

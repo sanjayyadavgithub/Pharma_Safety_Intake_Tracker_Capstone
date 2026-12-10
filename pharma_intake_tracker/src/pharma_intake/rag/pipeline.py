@@ -35,6 +35,7 @@ class RAGResult:
     refused: bool = False
     citations: list[Citation] = field(default_factory=list)
     stages: dict[str, list[tuple[str, float]]] = field(default_factory=dict)
+    llm_generated: bool = False
 
 
 def _excerpt(text: str, query: str) -> str:
@@ -53,12 +54,16 @@ class HybridRAG:
         chunks: list[Chunk],
         embedder: Optional[Embedder] = None,
         reranker: Optional[Reranker] = None,
+        groq_token: Optional[str] = None,
+        groq_model: Optional[str] = None,
     ) -> None:
         self.chunks = chunks
         self._by_id = {c.chunk_id: c for c in chunks}
         self.bm25 = BM25(chunks)
         self.dense = DenseIndex(chunks, embedder or HashingEmbedder())
         self.reranker = reranker or TokenOverlapReranker()
+        self.groq_token = groq_token
+        self.groq_model = groq_model
 
     @classmethod
     def from_documents(cls, docs: list[Document], **kwargs) -> "HybridRAG":
@@ -92,6 +97,11 @@ class HybridRAG:
             return RAGResult(text, config.NO_SOURCES_MESSAGE, found=False, stages=stages)
 
         citations = [Citation(c.chunk_id, c.source, s, _excerpt(c.text, text)) for c, s in kept]
+        if self.groq_token and self.groq_model:
+            from ..llm.groq_client import call_groq
+            weak = max(c.score for c in citations) < config.WEAK_EVIDENCE_THRESHOLD
+            answer = call_groq(text, citations, self.groq_token, self.groq_model, weak=weak)
+            return RAGResult(text, answer, found=True, citations=citations, stages=stages, llm_generated=True)
         lines = ["Sources retrieved (extractive, nothing generated):"]
         lines += [f"- {c.excerpt} [{c.chunk_id}]" for c in citations]
         return RAGResult(text, "\n".join(lines), found=True, citations=citations, stages=stages)

@@ -16,6 +16,7 @@ __pycache__/
 htmlcov/
 
 # Local databases & run artifacts (optional/local)
+*.db
 *.db-journal
 
 # Environment & IDE

@@ -58,9 +58,19 @@ RRF_K = 60
 RERANK_THRESHOLD = 0.40
 RERANK_MIN_RESULTS = 3
 RERANK_MAX_RESULTS = 5
+WEAK_EVIDENCE_THRESHOLD = 0.55
 EXCERPT_MAX_CHARS = 300
 EMBEDDER_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+# --- Groq LLM ---------------------------------------------------------------
+GROQ_MODELS = (
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+    "qwen/qwen3.8-27b",
+)
+GROQ_MAX_TOKENS = 512
+GROQ_TEMPERATURE = 0.0
 
 # --- Fixed messages -------------------------------------------------------
 NO_SOURCES_MESSAGE = "No sufficiently relevant sources found"

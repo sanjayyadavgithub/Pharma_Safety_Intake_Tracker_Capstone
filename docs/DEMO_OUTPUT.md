@@ -47,6 +47,26 @@ All data fictional.
 - attempt 2: VALIDATION_ERROR
 - attempt 3: CIRCUIT_TRIPPED
 
+## 7. LLM features (Groq — requires API key)
+
+The following features activate when a Groq API key is entered in the sidebar:
+
+- **Intent routing**: the Assistant tab routes user messages via Groq function calling (`classify_intent` tool, structured `route` enum). Falls back to deterministic regex routing without a key.
+- **Answer generation**: after reranking, the top 3–5 chunks are passed to `llm/groq_client.py`. The system prompt keeps instructions separate from retrieved context, includes two few-shot examples, and instructs the model to reply `"Insufficient evidence in the available sources."` when confidence is low.
+- **Weak evidence detection**: if the highest rerank score is below `WEAK_EVIDENCE_THRESHOLD = 0.55`, the user message includes a low-confidence note to encourage abstention.
+- **Routing label**: the UI shows `"Intent classified by Groq LLM (model-name)."` when LLM routing is active.
+- **Retrieval table**: the pipeline expander shows BM25 rank, Dense rank, RRF rank, Rerank score and Kept columns for all candidate chunks.
+
+Without a key every feature above degrades gracefully to the existing extractive path shown in sections 1–6 above.
+
+## 8. Test suite results
+
+```
+246 passed in 36 s
+```
+
+All 246 tests pass (run: `pytest tests/ -q` from `pharma_intake_tracker/`).
+
 ## 7. Audit records (no description text)
 
 | ts | action | ref_id | actor | role | from | to |

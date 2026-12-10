@@ -2,5 +2,6 @@ streamlit>=1.39
 pydantic>=2.9
 numpy>=1.26
 pytest>=8.0
+groq>=0.9
 # Optional local models (the app falls back to deterministic scorers if absent):
 # sentence-transformers>=3.0

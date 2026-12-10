@@ -42,11 +42,16 @@ Every requirement in the case-study PDF maps to an implementation and a test. St
 | 36 | Plan reviewed and approved before code (§7.3) | `docs/PLAN.md` approval line | `Approved by` and `Date` filled before Milestone A | Done |
 | 37 | Skill invocation evidence, verdict PASS, no open Blocker/Major (§7.4) | `docs/review-evidence.md` | file present with PASS per checklist | Done |
 | 38 | Hook execution log proves deterministic tracking (§7.5) | `logs/edit_audit.log` | excerpt after a real edit; no content | Done |
-| 39 | Documented deviation: no LLM, extractive cited answers instead of an LLM prompt (§5 Stage 4) | `CLAUDE.md` §4, `PLAN.md` Decisions | no LLM/network import in `src` (offline guard); answers only contain chunk text | Done |
+| 39 | Stage 4 LLM generation: Groq optional; extractive fallback when key absent; guardrails still refuse clinical scope (§5 Stage 4) | `llm/groq_client.py`, `rag/pipeline.py` | no openai/anthropic import in `src`; extractive path still covered; guardrail test unchanged | Done |
 | 40 | Intake channels and contact details not stored (§1, §3) | schema has no channel/contact fields | `extra=forbid`; UI field audit | Done |
 | 41 | Router routes: greetings -> Direct; SOP lookups -> Hybrid RAG; new submissions -> Intake Form; triage updates -> Status Manager (§6.3) | `router.py` | one test per route plus fallback | Done |
-| 42 | Stage 4 prompt builder isolated for a future LLM; not called at runtime (§5 Stage 4) | `rag/prompt.py` | `test_prompt_and_demo_run`: pure, cites chunks, carries no-sources and non-clinical rules | Done |
+| 42 | Stage 4 prompt builder (`rag/prompt.py`) provides `SYSTEM_RULES`; called at runtime by `llm/groq_client.py` when Groq is configured (§5 Stage 4) | `rag/prompt.py`, `llm/groq_client.py` | `test_prompt_and_demo_run`: pure function, cites chunks, non-clinical rules | Done |
 | 43 | Demo evidence is reproducible (§7.7) | `data/demo_run.py` -> `docs/DEMO_OUTPUT.md` | `test_demo_run_generates_evidence_without_description_text` | Done |
+
+| 44 | LLM intent router: Groq function-calling with structured `classify_intent` schema (route enum + reason); deterministic fallback on failure (reviewer P1) | `llm/llm_router.py`, `agent/assistant.py` | `test_router_guardrails`: same 4-route coverage; fallback path covered; guardrails still run first | Done |
+| 45 | LLM routing falls back to deterministic regex when Groq token absent or call fails (reviewer P1) | `agent/assistant.py` exception branch | existing router tests pass without Groq; `llm_routed=False` path | Done |
+| 46 | Evidence-grounded generation: few-shot system prompt, abstention instruction, weak-evidence flag when max rerank score < 0.55 (reviewer P2) | `llm/groq_client.py`, `rag/pipeline.py`, `config.py` (`WEAK_EVIDENCE_THRESHOLD`) | `test_rag_pipeline`: extractive fallback; no fabricated content in source-verified path | Done |
+| 47 | Before/after reranking table in Assistant UI: BM25 rank / Dense rank / RRF rank / Rerank score / Kept columns (reviewer P2) | `app.py` retrieval pipeline expander | `test_app_and_demo`: AppTest smoke; stage keys present in RAGResult | Done |
 
 ## Edge cases (beyond the PDF)
 Future `date_received`; onset after received; whitespace-only strings; description over 5,000 chars; unicode; double submit creates one report; unknown REF; concurrent transition (rowcount check); SQL-injection strings; empty corpus; stopword-only query; missing model files fall back with a warning.
